@@ -1,0 +1,95 @@
+# 注入缺陷：窗口判定永远命中，超出 90 天也不再计数
+$ python -m pytest tests/test_ac2_dedupe_window.py -q
+....F.F..F                                                               [100%]
+================================== FAILURES ===================================
+__________________________ test_91_days_counts_again __________________________
+
+db = <sqlalchemy.orm.session.Session object at 0x000001C0427EFF10>
+
+    def test_91_days_counts_again(db):
+        """第 91 天再次连接计数 +1。"""
+        demand_id = uuid.uuid4()
+        ent_a, ent_b = uuid.uuid4(), uuid.uuid4()
+    
+        opp1 = _make_pair(db, demand_id=demand_id, demand_enterprise=ent_a, candidate_enterprise=ent_b)
+        _confirm_both(db, opp1, BASE)
+        first = _connections(db, opp1.id)[0]
+    
+        opp2 = _make_pair(db, demand_id=demand_id, demand_enterprise=ent_a, candidate_enterprise=ent_b)
+        result2 = _confirm_both(db, opp2, BASE + timedelta(days=91))
+    
+        second = _connections(db, opp2.id)[0]
+>       assert second.is_counted is True
+E       assert False is True
+E        +  where False = <app.models.EffectiveConnection object at 0x000001C043021410>.is_counted
+
+tests\test_ac2_dedupe_window.py:158: AssertionError
+_______________ test_referral_without_demand_uses_30_day_window _______________
+
+db = <sqlalchemy.orm.session.Session object at 0x000001C043016650>
+
+    def test_referral_without_demand_uses_30_day_window(db):
+        """人工引荐（无需求条目）按企业对 + 30 天窗口去重。"""
+        ent_a, ent_b = uuid.uuid4(), uuid.uuid4()
+    
+        opp1 = make_opportunity(
+            db,
+            demand_id=None,
+            demand_enterprise_id=ent_a,
+            candidate_enterprise_id=ent_b,
+            source="referral",
+            title="人工引荐",
+        )
+        _confirm_both(db, opp1, BASE)
+        first = _connections(db, opp1.id)[0]
+        assert first.window_days == 30
+    
+        # 第 31 天再次人工引荐同一对企业 -> 重新计数
+        opp2 = make_opportunity(
+            db,
+            demand_id=None,
+            demand_enterprise_id=ent_a,
+            candidate_enterprise_id=ent_b,
+            source="referral",
+            title="人工引荐",
+        )
+        _confirm_both(db, opp2, BASE + timedelta(days=31))
+        second = _connections(db, opp2.id)[0]
+>       assert second.is_counted is True
+E       assert False is True
+E        +  where False = <app.models.EffectiveConnection object at 0x000001C04312EB10>.is_counted
+
+tests\test_ac2_dedupe_window.py:209: AssertionError
+____________ test_window_start_is_counted_at_not_confirmation_time ____________
+
+db = <sqlalchemy.orm.session.Session object at 0x000001C042BF7110>
+
+    def test_window_start_is_counted_at_not_confirmation_time(db):
+        """窗口起点是首条连接的 counted_at，而不是确认时间。"""
+        demand_id = uuid.uuid4()
+        ent_a, ent_b = uuid.uuid4(), uuid.uuid4()
+        opp1 = _make_pair(db, demand_id=demand_id, demand_enterprise=ent_a, candidate_enterprise=ent_b)
+        _confirm_both(db, opp1, BASE)
+        first = _connections(db, opp1.id)[0]
+        assert first.counted_at == BASE
+    
+        # 第二次撮合的确认时间更早（乱序到达），但窗口仍以首条 counted_at 起算
+        opp2 = _make_pair(db, demand_id=demand_id, demand_enterprise=ent_a, candidate_enterprise=ent_b)
+        _confirm_both(db, opp2, BASE + timedelta(days=91) - timedelta(hours=1))
+        second = _connections(db, opp2.id)[0]
+>       assert second.is_counted is True
+E       assert False is True
+E        +  where False = <app.models.EffectiveConnection object at 0x000001C0431205D0>.is_counted
+
+tests\test_ac2_dedupe_window.py:266: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/test_ac2_dedupe_window.py::test_91_days_counts_again - assert Fa...
+FAILED tests/test_ac2_dedupe_window.py::test_referral_without_demand_uses_30_day_window
+FAILED tests/test_ac2_dedupe_window.py::test_window_start_is_counted_at_not_confirmation_time
+C:\Users\Administrator\.venvs\hf-bgm\Lib\site-packages\pytest_asyncio\plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+C:\Users\Administrator\.venvs\hf-bgm\Lib\site-packages\psycopg\_connection_base.py:146: ResourceWarning: connection <psycopg.Connection [IDLE] (host=<redacted> port=<redacted> user=<redacted> database=<redacted> at 0x1c042bd11d0> was deleted while still open. Please use 'with' or '.close()' to close the connection
+
+exit_code=1

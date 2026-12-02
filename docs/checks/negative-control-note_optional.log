@@ -1,0 +1,22 @@
+# 注入缺陷：note 空白不再拦截，422 失效
+$ python -m pytest tests/test_ac3_note_required.py -q
+.......F..                                                               [100%]
+================================== FAILURES ===================================
+____________________ test_service_layer_rejects_blank_note ____________________
+
+db = <sqlalchemy.orm.session.Session object at 0x00000189F8966210>
+
+    def test_service_layer_rejects_blank_note(db):
+        opp = make_opportunity(db)
+>       with pytest.raises(NoteRequired) as excinfo:
+E       Failed: DID NOT RAISE <class 'app.services.NoteRequired'>
+
+tests\test_ac3_note_required.py:87: Failed
+=========================== short test summary info ===========================
+FAILED tests/test_ac3_note_required.py::test_service_layer_rejects_blank_note
+C:\Users\Administrator\.venvs\hf-bgm\Lib\site-packages\pytest_asyncio\plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+
+exit_code=1

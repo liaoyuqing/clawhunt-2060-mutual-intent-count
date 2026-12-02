@@ -1,0 +1,36 @@
+AC编号|状态项|期望值|实测值|证据文件
+AC1|tests/test_ac1_single_connection.py 用例数|>=1|7|docs/checks/ac1-junit.xml
+AC1|tests/test_ac1_single_connection.py 通过数|7|7|docs/checks/ac1-junit.xml
+AC1|tests/test_ac1_single_connection.py 失败数|0|0|docs/checks/ac1-junit.xml
+AC1|tests/test_ac1_single_connection.py pytest 退出码|0|0|docs/checks/ac1-pytest.log
+AC2|tests/test_ac2_dedupe_window.py 用例数|>=1|10|docs/checks/ac2-junit.xml
+AC2|tests/test_ac2_dedupe_window.py 通过数|10|10|docs/checks/ac2-junit.xml
+AC2|tests/test_ac2_dedupe_window.py 失败数|0|0|docs/checks/ac2-junit.xml
+AC2|tests/test_ac2_dedupe_window.py pytest 退出码|0|0|docs/checks/ac2-pytest.log
+AC3|tests/test_ac3_note_required.py 用例数|>=1|10|docs/checks/ac3-junit.xml
+AC3|tests/test_ac3_note_required.py 通过数|10|10|docs/checks/ac3-junit.xml
+AC3|tests/test_ac3_note_required.py 失败数|0|0|docs/checks/ac3-junit.xml
+AC3|tests/test_ac3_note_required.py pytest 退出码|0|0|docs/checks/ac3-pytest.log
+AC4|tests/test_ac4_count_endpoint.py 用例数|>=1|7|docs/checks/ac4-junit.xml
+AC4|tests/test_ac4_count_endpoint.py 通过数|7|7|docs/checks/ac4-junit.xml
+AC4|tests/test_ac4_count_endpoint.py 失败数|0|0|docs/checks/ac4-junit.xml
+AC4|tests/test_ac4_count_endpoint.py pytest 退出码|0|0|docs/checks/ac4-pytest.log
+AC1|双方确认后该商机的有效连接条数|1|1|docs/checks/ac1-pytest.log
+AC1|再重复确认 3 轮后的有效连接条数|1|1|docs/checks/ac1-pytest.log
+AC1|opportunity.connected 事件条数|1|1|docs/checks/ac1-pytest.log
+AC2|第 89 天再次连接是否计数|否|否|docs/checks/ac2-pytest.log
+AC2|第 90 天再次连接是否计数|否|否|docs/checks/ac2-pytest.log
+AC2|第 91 天再次连接是否计数|是|是|docs/checks/ac2-pytest.log
+AC2|需求类连接窗口天数|90|90|docs/checks/ac2-pytest.log
+AC3|缺 note 字段 的 HTTP 状态码|422|422|docs/checks/ac3-pytest.log
+AC3|note 为空串 的 HTTP 状态码|422|422|docs/checks/ac3-pytest.log
+AC3|note 全空白 的 HTTP 状态码|422|422|docs/checks/ac3-pytest.log
+AC3|note 合法（对照） 的 HTTP 状态码|200|200|docs/checks/ac3-pytest.log
+AC4|虚构数据集手算新增连接数|6|6|docs/checks/ac4-pytest.log
+AC4|接口新增与手算之差|0|0|docs/checks/ac4-pytest.log
+AC4|site_a 过滤后接口 count（手算 4）|4|4|docs/checks/ac4-pytest.log
+AC4|成交记录条数（单独计数，不计入本表）|1|1|docs/checks/ac4-pytest.log
+AC4|成交是否让本表 +1（应为 0）|0|0|docs/checks/ac4-pytest.log
+AC4|空区间返回 count|0|0|docs/checks/ac4-pytest.log
+AC4|非法 site_id 返回 HTTP|422|422|docs/checks/ac4-pytest.log
+AC4|to 早于 from 返回 HTTP|422|422|docs/checks/ac4-pytest.log

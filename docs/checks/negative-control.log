@@ -1,0 +1,6 @@
+AC编号|状态项|期望值|实测值|证据文件
+BASELINE|原始源码全量测试|退出码 0|退出码 0|docs/checks/negative-control-baseline.log
+AC2|注入缺陷「窗口判定永远命中，超出 90 天也不再计数」后 tests/test_ac2_dedupe_window.py 必须失败|退出码非 0 且含 FAILED|退出码 1，含 FAILED|docs/checks/negative-control-window_always_dedupe.log
+AC3|注入缺陷「note 空白不再拦截，422 失效」后 tests/test_ac3_note_required.py 必须失败|退出码非 0 且含 FAILED|退出码 1，含 FAILED|docs/checks/negative-control-note_optional.log
+AC2|注入缺陷「企业对键每次不同，历史连接查不到，去重失效」后 tests/test_ac2_dedupe_window.py 必须失败|退出码非 0 且含 FAILED|退出码 1，含 FAILED|docs/checks/negative-control-pair_key_unstable.log
+AC4|注入缺陷「计数接口忽略时间下界，窗口外的连接也被算进来」后 tests/test_ac4_count_endpoint.py 必须失败|退出码非 0 且含 FAILED|退出码 1，含 FAILED|docs/checks/negative-control-count_ignores_ranges.log

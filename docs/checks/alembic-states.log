@@ -1,0 +1,7 @@
+AC编号|状态项|期望值|实测值|证据文件
+MIG|alembic upgrade head 退出码|0|0|docs/checks/alembic.log
+MIG|业务表齐全（含 alembic_version）|alembic_version,effective_connection,opportunity,opportunity_confirmation,opportunity_deal,outbox_event|alembic_version,effective_connection,opportunity,opportunity_confirmation,opportunity_deal,outbox_event|docs/checks/alembic.log
+MIG|alembic_version 版本号|0001_mutual_intent|0001_mutual_intent|docs/checks/alembic.log
+MIG|downgrade base 后残留表|仅 alembic_version|['alembic_version']|docs/checks/alembic.log
+MIG|alembic downgrade base 退出码|0|0|docs/checks/alembic.log
+MIG|重复 upgrade head 退出码（幂等）|0|0|docs/checks/alembic.log

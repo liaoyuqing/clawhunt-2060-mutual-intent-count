@@ -1,0 +1,60 @@
+# 注入缺陷：计数接口忽略时间下界，窗口外的连接也被算进来
+$ python -m pytest tests/test_ac4_count_endpoint.py -q
+F......                                                                  [100%]
+================================== FAILURES ===================================
+____________________ test_count_matches_manual_calculation ____________________
+
+db = <sqlalchemy.orm.session.Session object at 0x000001663FF07010>
+
+    def test_count_matches_manual_calculation(db):
+        """7 条候选连接里 5 条计入，站点过滤后 3 条，窗口外 2 条被排除。"""
+        site_a = uuid.uuid4()
+        site_b = uuid.uuid4()
+    
+        for i in range(3):
+            opp = make_opportunity(
+                db,
+                site_id=site_a,
+                demand_id=uuid.uuid4(),
+                demand_enterprise_id=uuid.uuid4(),
+                candidate_enterprise_id=uuid.uuid4(),
+            )
+            _confirm_both(db, opp, BASE + timedelta(days=i))
+    
+        for i in range(2):
+            opp = make_opportunity(
+                db,
+                site_id=site_b,
+                demand_id=uuid.uuid4(),
+                demand_enterprise_id=uuid.uuid4(),
+                candidate_enterprise_id=uuid.uuid4(),
+            )
+            _confirm_both(db, opp, BASE + timedelta(days=10 + i))
+    
+        for i in range(2):
+            opp = make_opportunity(
+                db,
+                site_id=site_a,
+                demand_id=uuid.uuid4(),
+                demand_enterprise_id=uuid.uuid4(),
+                candidate_enterprise_id=uuid.uuid4(),
+            )
+            _confirm_both(db, opp, BASE - timedelta(days=30 + i))
+    
+        window_from = BASE - timedelta(days=1)
+        window_to = BASE + timedelta(days=100)
+    
+        result = count_connections(db, from_=window_from, to=window_to)
+>       assert result.count == 5
+E       AssertionError: assert 7 == 5
+E        +  where 7 = ConnectionCount(count=7, from_=datetime.datetime(2026, 2, 28, 0, 0, tzinfo=datetime.timezone.utc), to=datetime.datetim...:00+08:00', 'employee_first_at': '2026-03-12T08:00:00+08:00', 'window_days': 90}], excluded_invalid=0, excluded_deal=0).count
+
+tests\test_ac4_count_endpoint.py:72: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/test_ac4_count_endpoint.py::test_count_matches_manual_calculation
+C:\Users\Administrator\.venvs\hf-bgm\Lib\site-packages\pytest_asyncio\plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+
+exit_code=1

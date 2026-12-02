@@ -1,0 +1,113 @@
+# 注入缺陷：企业对键每次不同，历史连接查不到，去重失效
+$ python -m pytest tests/test_ac2_dedupe_window.py -q
+.FFF...F..                                                               [100%]
+================================== FAILURES ===================================
+____________ test_second_connection_within_90_days_is_not_counted _____________
+
+db = <sqlalchemy.orm.session.Session object at 0x0000024423CA4F50>
+
+    def test_second_connection_within_90_days_is_not_counted(db):
+        """90 天内重复连接：is_counted=false，dedupe_of 指向首条，计数仍为 1。"""
+        demand_id = uuid.uuid4()
+        ent_a, ent_b = uuid.uuid4(), uuid.uuid4()
+    
+        opp1 = _make_pair(db, demand_id=demand_id, demand_enterprise=ent_a, candidate_enterprise=ent_b)
+        _confirm_both(db, opp1, BASE)
+        first = _connections(db, opp1.id)[0]
+    
+        # 第 30 天再次撮合同一企业对同一需求
+        opp2 = _make_pair(db, demand_id=demand_id, demand_enterprise=ent_a, candidate_enterprise=ent_b)
+        result2 = _confirm_both(db, opp2, BASE + timedelta(days=30))
+    
+        second = _connections(db, opp2.id)[0]
+>       assert second.is_counted is False
+E       assert True is False
+E        +  where True = <app.models.EffectiveConnection object at 0x0000024424017E10>.is_counted
+
+tests\test_ac2_dedupe_window.py:94: AssertionError
+___________________ test_exactly_90_days_still_not_counted ____________________
+
+db = <sqlalchemy.orm.session.Session object at 0x0000024424015DD0>
+
+    def test_exactly_90_days_still_not_counted(db):
+        """恰好 90 天仍不计数（窗口是闭区间）。"""
+        demand_id = uuid.uuid4()
+        ent_a, ent_b = uuid.uuid4(), uuid.uuid4()
+    
+        opp1 = _make_pair(db, demand_id=demand_id, demand_enterprise=ent_a, candidate_enterprise=ent_b)
+        _confirm_both(db, opp1, BASE)
+        first = _connections(db, opp1.id)[0]
+    
+        opp2 = _make_pair(db, demand_id=demand_id, demand_enterprise=ent_a, candidate_enterprise=ent_b)
+        _confirm_both(db, opp2, BASE + timedelta(days=90))
+    
+        second = _connections(db, opp2.id)[0]
+>       assert second.is_counted is False
+E       assert True is False
+E        +  where True = <app.models.EffectiveConnection object at 0x00000244240A5150>.is_counted
+
+tests\test_ac2_dedupe_window.py:124: AssertionError
+_______________________ test_89_days_still_not_counted ________________________
+
+db = <sqlalchemy.orm.session.Session object at 0x00000244240116D0>
+
+    def test_89_days_still_not_counted(db):
+        """第 89 天仍不计数。"""
+        demand_id = uuid.uuid4()
+        ent_a, ent_b = uuid.uuid4(), uuid.uuid4()
+    
+        opp1 = _make_pair(db, demand_id=demand_id, demand_enterprise=ent_a, candidate_enterprise=ent_b)
+        _confirm_both(db, opp1, BASE)
+        first = _connections(db, opp1.id)[0]
+    
+        opp2 = _make_pair(db, demand_id=demand_id, demand_enterprise=ent_a, candidate_enterprise=ent_b)
+        _confirm_both(db, opp2, BASE + timedelta(days=89))
+    
+        second = _connections(db, opp2.id)[0]
+>       assert second.is_counted is False
+E       assert True is False
+E        +  where True = <app.models.EffectiveConnection object at 0x00000244240A7410>.is_counted
+
+tests\test_ac2_dedupe_window.py:141: AssertionError
+_________________ test_referral_30_day_boundary_is_inclusive __________________
+
+db = <sqlalchemy.orm.session.Session object at 0x00000244240A5F50>
+
+    def test_referral_30_day_boundary_is_inclusive(db):
+        """人工引荐第 30 天仍不计数，第 31 天才计数。"""
+        ent_a, ent_b = uuid.uuid4(), uuid.uuid4()
+        opp1 = make_opportunity(
+            db,
+            demand_id=None,
+            demand_enterprise_id=ent_a,
+            candidate_enterprise_id=ent_b,
+            source="referral",
+        )
+        _confirm_both(db, opp1, BASE)
+        first = _connections(db, opp1.id)[0]
+    
+        opp2 = make_opportunity(
+            db,
+            demand_id=None,
+            demand_enterprise_id=ent_a,
+            candidate_enterprise_id=ent_b,
+            source="referral",
+        )
+        _confirm_both(db, opp2, BASE + timedelta(days=30))
+        second = _connections(db, opp2.id)[0]
+>       assert second.is_counted is False
+E       assert True is False
+E        +  where True = <app.models.EffectiveConnection object at 0x000002442408F9D0>.is_counted
+
+tests\test_ac2_dedupe_window.py:236: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/test_ac2_dedupe_window.py::test_second_connection_within_90_days_is_not_counted
+FAILED tests/test_ac2_dedupe_window.py::test_exactly_90_days_still_not_counted
+FAILED tests/test_ac2_dedupe_window.py::test_89_days_still_not_counted - asse...
+FAILED tests/test_ac2_dedupe_window.py::test_referral_30_day_boundary_is_inclusive
+C:\Users\Administrator\.venvs\hf-bgm\Lib\site-packages\pytest_asyncio\plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+
+exit_code=1

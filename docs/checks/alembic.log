@@ -1,0 +1,24 @@
+创建临时库 ac2060_eb557e28bd
+
+$ alembic upgrade head
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> 0001_mutual_intent, S3-MATCH-034 初始迁移：双方意愿确认 + 有效连接 + 事件发件箱 + 成交表。
+exit_code=0
+
+表: ['alembic_version', 'effective_connection', 'opportunity', 'opportunity_confirmation', 'opportunity_deal', 'outbox_event']
+版本: 0001_mutual_intent
+
+$ alembic downgrade base
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running downgrade 0001_mutual_intent -> , S3-MATCH-034 初始迁移：双方意愿确认 + 有效连接 + 事件发件箱 + 成交表。
+exit_code=0
+
+$ alembic upgrade head（第二次，验证可重复）
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> 0001_mutual_intent, S3-MATCH-034 初始迁移：双方意愿确认 + 有效连接 + 事件发件箱 + 成交表。
+exit_code=0
+
+删除临时库 ac2060_eb557e28bd

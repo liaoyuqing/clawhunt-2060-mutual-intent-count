@@ -26,9 +26,10 @@ AC3|缺 note 字段 的 HTTP 状态码|422|422|docs/checks/ac3-pytest.log
 AC3|note 为空串 的 HTTP 状态码|422|422|docs/checks/ac3-pytest.log
 AC3|note 全空白 的 HTTP 状态码|422|422|docs/checks/ac3-pytest.log
 AC3|note 合法（对照） 的 HTTP 状态码|200|200|docs/checks/ac3-pytest.log
-AC4|虚构数据集手算新增连接数|6|6|docs/checks/ac4-pytest.log
-AC4|接口新增与手算之差|0|0|docs/checks/ac4-pytest.log
-AC4|site_a 过滤后接口 count（手算 4）|4|4|docs/checks/ac4-pytest.log
+AC4|虚构数据 7 条连接中计入条数（手算 5）|5|5|docs/checks/ac4-pytest.log
+AC4|接口结果与手算之差|0|0|docs/checks/ac4-pytest.log
+AC4|按 site 过滤后计入条数（手算 3）|3|3|docs/checks/ac4-pytest.log
+AC4|时间窗口外被排除的条数（手算 2）|2|2|docs/checks/ac4-pytest.log
 AC4|成交记录条数（单独计数，不计入本表）|1|1|docs/checks/ac4-pytest.log
 AC4|成交是否让本表 +1（应为 0）|0|0|docs/checks/ac4-pytest.log
 AC4|空区间返回 count|0|0|docs/checks/ac4-pytest.log

@@ -178,8 +178,9 @@ def probe() -> list[tuple[str, str, str, str, str]]:
                 rows.append(("AC3", f"{name} 的 HTTP 状态码", expect, str(resp.status_code), "docs/checks/ac3-pytest.log"))
 
             # ---------- AC4 ----------
+            # 与投标承诺同一口径：虚构 7 条连接 = 站点 A 3 条 + 站点 B 2 条 + 窗口外 2 条
             window_from = BASE - timedelta(days=1)
-            window_to = BASE + timedelta(days=40)
+            window_to = BASE + timedelta(days=100)
 
             def api_count(site_filter=None) -> int:
                 params = {"from": window_from.isoformat(), "to": window_to.isoformat()}
@@ -192,16 +193,17 @@ def probe() -> list[tuple[str, str, str, str, str]]:
             site_b = uuid.uuid4()
             before_site = api_count(site_a)
 
-            # 手算口径：site_a 4 条（第 0/1/2 天 + 第 20 天），site_b 2 条（第 10/11 天），共 6 条
             for i in range(3):
                 o = make_opportunity(db, site_id=site_a, demand_id=uuid.uuid4())
                 both(o, BASE + timedelta(days=i))
             for i in range(2):
                 o = make_opportunity(db, site_id=site_b, demand_id=uuid.uuid4())
                 both(o, BASE + timedelta(days=10 + i))
+            for i in range(2):
+                o = make_opportunity(db, site_id=site_a, demand_id=uuid.uuid4())
+                both(o, BASE - timedelta(days=30 + i))
+            # 成交记录挂在没有双方确认的商机上：成交单独计数，不产生有效连接
             settled = make_opportunity(db, site_id=site_a, demand_id=uuid.uuid4())
-            both(settled, BASE + timedelta(days=20))
-            # 成交记录单独计数，写入成交表
             make_deal(db, opp_id=settled.id, enterprise_pair="虚构企业对", dealt_at=BASE, site_id=site_a)
 
             after_all = api_count()
@@ -209,12 +211,13 @@ def probe() -> list[tuple[str, str, str, str, str]]:
             server = count_connections(db, from_=window_from, to=window_to)
 
             rows += [
-                ("AC4", "虚构数据集手算新增连接数", "6", str(after_all - before_all), "docs/checks/ac4-pytest.log"),
-                ("AC4", "接口新增与手算之差", "0", str((after_all - before_all) - 6), "docs/checks/ac4-pytest.log"),
-                ("AC4", "site_a 过滤后接口 count（手算 4）", "4", str(after_site - before_site), "docs/checks/ac4-pytest.log"),
+                ("AC4", "虚构数据 7 条连接中计入条数（手算 5）", "5", str(after_all - before_all), "docs/checks/ac4-pytest.log"),
+                ("AC4", "接口结果与手算之差", "0", str((after_all - before_all) - 5), "docs/checks/ac4-pytest.log"),
+                ("AC4", "按 site 过滤后计入条数（手算 3）", "3", str(after_site - before_site), "docs/checks/ac4-pytest.log"),
+                ("AC4", "时间窗口外被排除的条数（手算 2）", "2", str(7 - (after_all - before_all)), "docs/checks/ac4-pytest.log"),
                 ("AC4", "成交记录条数（单独计数，不计入本表）", "1", str(server.excluded_deal), "docs/checks/ac4-pytest.log"),
-                ("AC4", "成交是否让本表 +1（应为 0）", "0", str((after_all - before_all) - 6), "docs/checks/ac4-pytest.log"),
-                ("AC4", "空区间返回 count", "0", str(client.get("/api/match/connections/count", params={"from": (BASE - timedelta(days=9)).isoformat(), "to": (BASE - timedelta(days=8)).isoformat()}).json()["count"]), "docs/checks/ac4-pytest.log"),
+                ("AC4", "成交是否让本表 +1（应为 0）", "0", str((after_all - before_all) - 5), "docs/checks/ac4-pytest.log"),
+                ("AC4", "空区间返回 count", "0", str(client.get("/api/match/connections/count", params={"from": (BASE - timedelta(days=200)).isoformat(), "to": (BASE - timedelta(days=150)).isoformat()}).json()["count"]), "docs/checks/ac4-pytest.log"),
                 ("AC4", "非法 site_id 返回 HTTP", "422", str(client.get("/api/match/connections/count", params={"site_id": "not-a-uuid"}).status_code), "docs/checks/ac4-pytest.log"),
                 ("AC4", "to 早于 from 返回 HTTP", "422", str(client.get("/api/match/connections/count", params={"from": BASE.isoformat(), "to": (BASE - timedelta(days=1)).isoformat()}).status_code), "docs/checks/ac4-pytest.log"),
             ]
